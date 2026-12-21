@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polaris Education · Book a Session</title>
+<meta name="description" content="Book a 1-hour tutoring session with Polaris Education: HSC Chemistry, Maths Advanced and Maths Standard 2.">
+<style>
+  :root{--bg:#0b1020;--card:#141b31;--line:#26304f;--text:#eef1f8;--muted:#9aa5c4;--accent:#f5c542;--accent2:#5b8cff;--ok:#3ccf91;--bad:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#1d2a5a 0,transparent 60%),var(--bg);color:var(--text);line-height:1.5}
+  header{max-width:880px;margin:0 auto;padding:40px 20px 10px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px}
+  .star{color:var(--accent);font-size:26px}
+  h1{font-size:clamp(28px,5vw,42px);margin:18px 0 6px;line-height:1.15}
+  .sub{color:var(--muted);margin:0}
+  main{max-width:880px;margin:0 auto;padding:10px 20px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:20px}
+  h2{font-size:18px;margin:0 0 14px;display:flex;gap:10px;align-items:center}
+  .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#111;font-size:14px}
+  label{display:block;font-size:14px;color:var(--muted);margin:12px 0 6px}
+  input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0e1428;color:var(--text);font:inherit}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+  .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+  .day{flex:0 0 auto;min-width:74px;text-align:center;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:#0e1428;color:var(--text);cursor:pointer;font:inherit}
+  .day small{display:block;color:var(--muted);font-size:12px}
+  .day.sel{border-color:var(--accent);background:#2a2410}
+  .day:disabled{opacity:.35;cursor:not-allowed}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:14px}
+  .slot{padding:12px;border-radius:10px;border:1px solid var(--line);background:#0e1428;color:var(--text);cursor:pointer;font:inherit}
+  .slot.sel{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+  .hint{color:var(--muted);font-size:13px;margin-top:10px}
+  .chosen{margin-top:14px;padding:12px;border-radius:10px;background:#0e1428;border:1px dashed var(--line);font-size:15px}
+  button.go{margin-top:20px;width:100%;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#111;font-weight:800;font-size:16px;cursor:pointer}
+  button.go:disabled{opacity:.6;cursor:wait}
+  .msg{margin-top:14px;padding:14px;border-radius:10px;display:none}
+  .msg.ok{display:block;background:#123a2a;border:1px solid var(--ok)}
+  .msg.bad{display:block;background:#3a1616;border:1px solid var(--bad)}
+  .hours{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:14px;color:var(--muted)}
+  .hours b{color:var(--text);font-weight:600}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
+  .hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="star">✦</span> POLARIS EDUCATION</div>
+  <h1>Book your tutoring session</h1>
+  <p class="sub">HSC Chemistry, Maths Advanced and Maths Standard 2. One-hour sessions. Fill in your details, pick a time, and we'll confirm by email.</p>
+</header>
+
+<main>
+<form id="f" novalidate>
+  <div class="card">
+    <h2><span class="n">1</span> Your details</h2>
+    <div class="grid2">
+      <div><label for="name">Student name *</label><input id="name" name="Student name" required autocomplete="name"></div>
+      <div><label for="year">Year *</label>
+        <select id="year" name="Year" required><option value="">Choose…</option><option>Year 9</option><option>Year 10</option><option>Year 11</option><option>Year 12</option></select></div>
+      <div><label for="email">Email *</label><input id="email" name="Email" type="email" required autocomplete="email"></div>
+      <div><label for="phone">Phone</label><input id="phone" name="Phone" type="tel" autocomplete="tel"></div>
+      <div><label for="subject">Subject *</label>
+        <select id="subject" name="Subject" required><option value="">Choose…</option><option>Chemistry</option><option>Maths Advanced</option><option>Maths Standard 2</option></select></div>
+      <div><label for="school">School</label><input id="school" name="School"></div>
+    </div>
+    <label for="notes">What do you want help with?</label>
+    <textarea id="notes" name="Notes" rows="3" placeholder="e.g. Module 6 acids and bases, upcoming trial exam…"></textarea>
+    <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off">
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span> Pick a time</h2>
+    <div class="days" id="days"></div>
+    <div class="slots" id="slots"></div>
+    <div class="hint">All times are Sydney time. Sessions are 1 hour.</div>
+    <div class="chosen" id="chosen">No time picked yet.</div>
+  </div>
+
+  <button class="go" id="go" type="submit">Request this session</button>
+  <div class="msg" id="msg" role="status"></div>
+
+  <div class="card">
+    <h2>Hours</h2>
+    <div class="hours">
+      <b>Mon to Fri</b><span>4pm to 10pm</span>
+      <b>Saturday</b><span>9am to 6pm</span>
+      <b>Sunday</b><span>Closed</span>
+    </div>
+  </div>
+</form>
+</main>
+<footer>© Polaris Education</footer>
+
+<script>
+// ---- SETTINGS: change these to update the page ----
+const BOOKING_EMAIL = "edu.polaris@outlook.com"; // where booking requests are sent
+const HOURS = { // day number (0=Sun) : [first start hour, last end hour] in 24h
+  1:[16,22], 2:[16,22], 3:[16,22], 4:[16,22], 5:[16,22], 6:[9,18]
+};
+const DAYS_AHEAD = 14;
+// ---------------------------------------------------
+
+const dn=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const mn=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmt=h=>{const s=h>=12?"pm":"am";const x=h%12||12;return x+s};
+const $=id=>document.getElementById(id);
+let selDay=null, selSlot=null;
+
+// "today" in Sydney time
+function sydNow(){
+  const p=new Intl.DateTimeFormat("en-AU",{timeZone:"Australia/Sydney",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",hour12:false}).formatToParts(new Date());
+  const g=t=>+p.find(x=>x.type===t).value;
+  return {y:g("year"),m:g("month")-1,d:g("day"),h:g("hour")%24};
+}
+const now=sydNow();
+const dates=[];
+for(let i=0;i<DAYS_AHEAD;i++){dates.push(new Date(Date.UTC(now.y,now.m,now.d+i)));}
+
+function renderDays(){
+  const wrap=$("days"); wrap.textContent="";
+  dates.forEach((dt,i)=>{
+    const wd=dt.getUTCDay(); const b=document.createElement("button");
+    b.type="button"; b.className="day"+(selDay===i?" sel":"");
+    const open=HOURS[wd] && slotsFor(i).length>0;
+    b.disabled=!open;
+    b.append(dn[wd]); const s=document.createElement("small");
+    s.textContent=dt.getUTCDate()+" "+mn[dt.getUTCMonth()]+(open?"":" · closed"); b.append(s);
+    b.onclick=()=>{selDay=i;selSlot=null;renderDays();renderSlots();renderChosen();};
+    wrap.append(b);
+  });
+}
+function slotsFor(i){
+  const h=HOURS[dates[i].getUTCDay()]; if(!h) return [];
+  const out=[]; for(let s=h[0];s<h[1];s++){ if(i===0 && s<=now.h) continue; out.push(s);} return out;
+}
+function renderSlots(){
+  const wrap=$("slots"); wrap.textContent="";
+  if(selDay===null){return;}
+  slotsFor(selDay).forEach(s=>{
+    const b=document.createElement("button"); b.type="button";
+    b.className="slot"+(selSlot===s?" sel":""); b.textContent=fmt(s)+" – "+fmt(s+1);
+    b.onclick=()=>{selSlot=s;renderSlots();renderChosen();};
+    wrap.append(b);
+  });
+}
+function label(){const dt=dates[selDay];return dn[dt.getUTCDay()]+" "+dt.getUTCDate()+" "+mn[dt.getUTCMonth()]+" "+dt.getUTCFullYear()+", "+fmt(selSlot)+" – "+fmt(selSlot+1)+" (Sydney time)";}
+function renderChosen(){ $("chosen").textContent = (selDay!==null&&selSlot!==null) ? "Selected: "+label() : "No time picked yet."; }
+
+function show(kind,text){const m=$("msg");m.className="msg "+kind;m.textContent=text;}
+
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const f=e.target;
+  for(const el of f.querySelectorAll("[required]")){ if(!el.value.trim()){el.focus();show("bad","Please fill in "+el.previousElementSibling.textContent.replace(" *","")+".");return;} }
+  if(!/^\S+@\S+\.\S+$/.test($("email").value)){$("email").focus();show("bad","Please enter a valid email.");return;}
+  if(selDay===null||selSlot===null){show("bad","Please pick a day and a time.");return;}
+  const data=Object.fromEntries(new FormData(f).entries());
+  data["Requested time"]=label();
+  data._subject="New booking: "+data["Student name"]+" · "+data.Subject+" · "+label();
+  data._replyto=data.Email; data._template="table"; data._captcha="false";
+  $("go").disabled=true; show("ok","Sending…");
+  try{
+    const r=await fetch("https://formsubmit.co/ajax/"+BOOKING_EMAIL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok || String(j.success)==="false") throw new Error(j.message||"failed");
+    show("ok","Thanks "+data["Student name"]+"! Your request for "+label()+" has been sent. We'll email you to confirm.");
+    f.reset(); selDay=selSlot=null; renderDays(); renderSlots(); renderChosen();
+  }catch(err){ show("bad","Sorry, that didn't send. Please try again in a minute."); }
+  finally{ $("go").disabled=false; }
+});
+
+renderDays(); renderSlots(); renderChosen();
+</script>
+</body>
+</html>
