@@ -48,7 +48,7 @@
 <header>
   <div class="brand"><span class="star">✦</span> POLARIS EDUCATION</div>
   <h1>Book your tutoring session</h1>
-  <p class="sub">HSC Chemistry, Maths Advanced and Maths Standard 2. One-hour sessions. Fill in your details, pick a time, and we'll confirm by email.</p>
+  <p class="sub">HSC Chemistry, Maths Advanced and Maths Standard 2. 1, 1.5 or 2 hour sessions. Fill in your details, pick a time, and we'll confirm by email.</p>
 </header>
 
 <main>
@@ -72,9 +72,11 @@
 
   <div class="card">
     <h2><span class="n">2</span> Pick a time</h2>
+    <label for="len" style="margin-top:0">Session length *</label>
+    <select id="len" style="margin-bottom:14px"><option value="1">1 hour</option><option value="1.5">1.5 hours</option><option value="2">2 hours</option></select>
     <div class="days" id="days"></div>
     <div class="slots" id="slots"></div>
-    <div class="hint">All times are Sydney time. Sessions are 1 hour.</div>
+    <div class="hint">All times are Sydney time. Times that are fully booked are hidden.</div>
     <div class="chosen" id="chosen">No time picked yet.</div>
   </div>
 
@@ -95,8 +97,8 @@
 
 <script>
 // ---- SETTINGS: change these to update the page ----
-const BOOKING_EMAIL = "edu.polaris@outlook.com"; // where booking requests are sent
-const HOURS = { // day number (0=Sun) : [first start hour, last end hour] in 24h
+const API_URL = "https://script.google.com/macros/s/AKfycbxDGMopshnImYA9yCNi-6HsO-V-6gE7GERiRFWuD3dDrLYBpVS_-zPsrxDokdfu7eJY/exec"; // Google Apps Script web app (saves bookings + emails edu.polaris@outlook.com)
+const HOURS = { // day number (0=Sun) : [first start hour, closing hour] in 24h. Keep in sync with Code.gs
   1:[16,22], 2:[16,22], 3:[16,22], 4:[16,22], 5:[16,22], 6:[9,18]
 };
 const DAYS_AHEAD = 14;
@@ -104,11 +106,11 @@ const DAYS_AHEAD = 14;
 
 const dn=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const mn=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const fmt=h=>{const s=h>=12?"pm":"am";const x=h%12||12;return x+s};
+const fmt=t=>{const h=Math.floor(t),m=Math.round((t-h)*60);const x=h%12||12;return x+(m?":"+String(m).padStart(2,"0"):"")+(h>=12?"pm":"am")};
 const $=id=>document.getElementById(id);
-let selDay=null, selSlot=null;
+let selDay=null, selSlot=null, counts={}, cap=3, loaded=false;
+const len=()=>+$("len").value;
 
-// "today" in Sydney time
 function sydNow(){
   const p=new Intl.DateTimeFormat("en-AU",{timeZone:"Australia/Sydney",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",hour12:false}).formatToParts(new Date());
   const g=t=>+p.find(x=>x.type===t).value;
@@ -117,38 +119,61 @@ function sydNow(){
 const now=sydNow();
 const dates=[];
 for(let i=0;i<DAYS_AHEAD;i++){dates.push(new Date(Date.UTC(now.y,now.m,now.d+i)));}
+const iso=i=>dates[i].toISOString().slice(0,10);
 
+function slotsFor(i){
+  const h=HOURS[dates[i].getUTCDay()]; if(!h||!loaded) return [];
+  const L=len(), out=[];
+  for(let s=h[0];s+L<=h[1];s+=0.5){
+    if(i===0 && s<now.h+1) continue;
+    let ok=true; for(let k=0;k<L*2;k++){ if((counts[iso(i)+"|"+(s*2+k)]||0)>=cap) ok=false; }
+    if(ok) out.push(s);
+  }
+  return out;
+}
 function renderDays(){
   const wrap=$("days"); wrap.textContent="";
   dates.forEach((dt,i)=>{
     const wd=dt.getUTCDay(); const b=document.createElement("button");
     b.type="button"; b.className="day"+(selDay===i?" sel":"");
-    const open=HOURS[wd] && slotsFor(i).length>0;
-    b.disabled=!open;
+    const isOpen=!!HOURS[wd], avail=slotsFor(i).length>0;
+    b.disabled=!avail;
     b.append(dn[wd]); const s=document.createElement("small");
-    s.textContent=dt.getUTCDate()+" "+mn[dt.getUTCMonth()]+(open?"":" · closed"); b.append(s);
-    b.onclick=()=>{selDay=i;selSlot=null;renderDays();renderSlots();renderChosen();};
+    s.textContent=dt.getUTCDate()+" "+mn[dt.getUTCMonth()]+(!isOpen?" · closed":(loaded&&!avail?" · full":"")); b.append(s);
+    b.onclick=()=>{selDay=i;selSlot=null;renderAll();};
     wrap.append(b);
   });
-}
-function slotsFor(i){
-  const h=HOURS[dates[i].getUTCDay()]; if(!h) return [];
-  const out=[]; for(let s=h[0];s<h[1];s++){ if(i===0 && s<=now.h) continue; out.push(s);} return out;
 }
 function renderSlots(){
   const wrap=$("slots"); wrap.textContent="";
-  if(selDay===null){return;}
-  slotsFor(selDay).forEach(s=>{
+  if(!loaded){wrap.textContent="Loading available times…";return;}
+  if(selDay===null) return;
+  const list=slotsFor(selDay);
+  if(!list.length){wrap.textContent="No times left on this day.";return;}
+  list.forEach(s=>{
     const b=document.createElement("button"); b.type="button";
-    b.className="slot"+(selSlot===s?" sel":""); b.textContent=fmt(s)+" – "+fmt(s+1);
-    b.onclick=()=>{selSlot=s;renderSlots();renderChosen();};
+    b.className="slot"+(selSlot===s?" sel":""); b.textContent=fmt(s)+" – "+fmt(s+len());
+    b.onclick=()=>{selSlot=s;renderAll();};
     wrap.append(b);
   });
 }
-function label(){const dt=dates[selDay];return dn[dt.getUTCDay()]+" "+dt.getUTCDate()+" "+mn[dt.getUTCMonth()]+" "+dt.getUTCFullYear()+", "+fmt(selSlot)+" – "+fmt(selSlot+1)+" (Sydney time)";}
+function label(){const dt=dates[selDay];return dn[dt.getUTCDay()]+" "+dt.getUTCDate()+" "+mn[dt.getUTCMonth()]+" "+dt.getUTCFullYear()+", "+fmt(selSlot)+" – "+fmt(selSlot+len())+" (Sydney time)";}
 function renderChosen(){ $("chosen").textContent = (selDay!==null&&selSlot!==null) ? "Selected: "+label() : "No time picked yet."; }
-
+function renderAll(){
+  if(selDay!==null && selSlot!==null && !slotsFor(selDay).includes(selSlot)) selSlot=null;
+  renderDays(); renderSlots(); renderChosen();
+}
 function show(kind,text){const m=$("msg");m.className="msg "+kind;m.textContent=text;}
+
+async function load(){
+  try{
+    const j=await fetch(API_URL).then(r=>r.json());
+    if(j && j.counts){counts=j.counts; cap=j.cap||cap; loaded=true;}
+  }catch(e){ $("slots").textContent="Couldn't load times. Please refresh the page."; return; }
+  renderAll();
+}
+
+$("len").addEventListener("change",()=>{selSlot=null;renderAll();});
 
 $("f").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -156,22 +181,26 @@ $("f").addEventListener("submit",async e=>{
   for(const el of f.querySelectorAll("[required]")){ if(!el.value.trim()){el.focus();show("bad","Please fill in "+el.previousElementSibling.textContent.replace(" *","")+".");return;} }
   if(!/^\S+@\S+\.\S+$/.test($("email").value)){$("email").focus();show("bad","Please enter a valid email.");return;}
   if(selDay===null||selSlot===null){show("bad","Please pick a day and a time.");return;}
-  const data=Object.fromEntries(new FormData(f).entries());
-  data["Requested time"]=label();
-  data._subject="New booking: "+data["Student name"]+" · "+data.Subject+" · "+label();
-  data._replyto=data.Email; data._template="table"; data._captcha="false";
+  const fd=new FormData(f), when=label();
+  const data={date:iso(selDay), start:selSlot, hours:len(), name:fd.get("Student name"), year:fd.get("Year"),
+    email:fd.get("Email"), phone:fd.get("Phone"), subject:fd.get("Subject"), school:fd.get("School"),
+    notes:fd.get("Notes"), _honey:fd.get("_honey")};
   $("go").disabled=true; show("ok","Sending…");
   try{
-    const r=await fetch("https://formsubmit.co/ajax/"+BOOKING_EMAIL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok || String(j.success)==="false") throw new Error(j.message||"failed");
-    show("ok","Thanks "+data["Student name"]+"! Your request for "+label()+" has been sent. We'll email you to confirm.");
-    f.reset(); selDay=selSlot=null; renderDays(); renderSlots(); renderChosen();
+    const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});
+    const j=await r.json();
+    if(j.counts){counts=j.counts;}
+    if(!j.ok){
+      if(j.error==="full"){ selSlot=null; renderAll(); show("bad","Sorry, that time just filled up. Please pick another time."); return; }
+      throw new Error(j.error||"failed");
+    }
+    show("ok","Thanks "+data.name+"! Your request for "+when+" has been sent. We'll email you to confirm.");
+    f.reset(); $("len").value="1"; selDay=selSlot=null; renderAll();
   }catch(err){ show("bad","Sorry, that didn't send. Please try again in a minute."); }
   finally{ $("go").disabled=false; }
 });
 
-renderDays(); renderSlots(); renderChosen();
+renderAll(); load();
 </script>
 </body>
 </html>
